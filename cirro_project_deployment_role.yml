@@ -22,7 +22,7 @@ Parameters:
     Default: ''
     Type: String
   pEnableAiServices:
-    Description: '(Optional) Allow Cirro AI in this account''s projects: Bedrock models, AgentCore gateways and the secrets AgentCore keeps for their sign-ins.'
+    Description: '(Optional) Allow Cirro AI in this account''s projects: Bedrock models, knowledge bases, AgentCore gateways and the secrets AgentCore keeps for their sign-ins.'
     Default: 'false'
     Type: String
     AllowedValues:
@@ -37,7 +37,7 @@ Metadata:
 Mappings:
   TemplateInfo:
     Version:
-      Value: '2026.11.20'
+      Value: '2026.12.01'
 Conditions:
   HasAccountOwner:
     Fn::Not:
@@ -279,31 +279,16 @@ Resources:
             Resource:
               - !Sub 'arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:${pEnvironmentPrefix}/*'
 
-          # Allow AI in projects (pEnableAiServices): Bedrock models through each project's own inference profiles
+          # Allow AI in projects (pEnableAiServices): Bedrock models, inference profiles and knowledge bases, and
+          # AgentCore gateways for MCP tools. Each project role's own policy narrows this to what that role does
           - Fn::If:
               - EnableAiServices
-              - Sid: PermissionsBoundaryBedrock
+              - Sid: PermissionsBoundaryAi
                 Effect: Allow
                 Action:
-                  - bedrock:InvokeModel
-                  - bedrock:InvokeModelWithResponseStream
-                  - bedrock:CreateInferenceProfile
-                  - bedrock:GetInferenceProfile
-                  - bedrock:ListInferenceProfiles
-                  - bedrock:TagResource
-                  - bedrock:GetFoundationModel
-                Resource: '*'
-              - !Ref AWS::NoValue
-
-          # Allow AI in projects (pEnableAiServices): each project's AgentCore gateway for MCP tools, and its sign-ins
-          - Fn::If:
-              - EnableAiServices
-              - Sid: PermissionsBoundaryAgentCore
-                Effect: Allow
-                Action:
+                  - bedrock:*
                   - bedrock-agentcore:*
-                Resource:
-                  - !Sub 'arn:${AWS::Partition}:bedrock-agentcore:*:${AWS::AccountId}:*'
+                Resource: '*'
               - !Ref AWS::NoValue
 
           # The secrets AgentCore keeps for MCP sign-ins, in its own name (pEnableAiServices)
@@ -312,12 +297,7 @@ Resources:
               - Sid: PermissionsBoundaryAgentCoreSecrets
                 Effect: Allow
                 Action:
-                  - secretsmanager:CreateSecret
-                  - secretsmanager:PutSecretValue
-                  - secretsmanager:DescribeSecret
-                  - secretsmanager:GetSecretValue
-                  - secretsmanager:DeleteSecret
-                  - secretsmanager:TagResource
+                  - secretsmanager:*
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:bedrock-agentcore-identity!*'
               - !Ref AWS::NoValue
