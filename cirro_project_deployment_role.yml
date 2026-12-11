@@ -271,13 +271,18 @@ Resources:
               - !Sub 'arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:stack/${pEnvironmentPrefix}*/*'
               - !Sub 'arn:${AWS::Partition}:cloudformation:*:${AWS::AccountId}:changeSet/${pEnvironmentPrefix}*/*'
 
-          # Allow full control over project secrets
+          # Allow full control over project secrets and, with pEnableAiServices, the secrets AgentCore keeps for MCP
+          # sign-ins
           - Sid: PermissionsBoundarySecretsManager
             Effect: Allow
             Action:
               - secretsmanager:*
             Resource:
               - !Sub 'arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:${pEnvironmentPrefix}/*'
+              - Fn::If:
+                  - EnableAiServices
+                  - !Sub 'arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:bedrock-agentcore-identity!*'
+                  - !Ref AWS::NoValue
 
           # Allow AI in projects (pEnableAiServices): Bedrock models, inference profiles and knowledge bases, and
           # AgentCore gateways for MCP tools. Each project role's own policy narrows this to what that role does
@@ -289,17 +294,6 @@ Resources:
                   - bedrock:*
                   - bedrock-agentcore:*
                 Resource: '*'
-              - !Ref AWS::NoValue
-
-          # The secrets AgentCore keeps for MCP sign-ins, in its own name (pEnableAiServices)
-          - Fn::If:
-              - EnableAiServices
-              - Sid: PermissionsBoundaryAgentCoreSecrets
-                Effect: Allow
-                Action:
-                  - secretsmanager:*
-                Resource:
-                  - !Sub 'arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:bedrock-agentcore-identity!*'
               - !Ref AWS::NoValue
 
           # Allow various metrics access, billing/storage
